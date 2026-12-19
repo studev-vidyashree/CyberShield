@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>CyberShield</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+    <header>
+        <h1>CyberShield</h1>
+        <p>Security Log Monitoring and Threat Detection System</p>
+    </header>
+
+    <div class="dashboard">
+
+        <div class="card">
+            <h2>Total Logs</h2>
+            <p>{{ results.total_logs if results else 0 }}</p>
+        </div>
+
+        <div class="card">
+            <h2>Threat Detected</h2>
+            <p>{{ results.failed_logins if results else 0 }}</p>
+        </div>
+
+        <div class="card">
+            <h2>Suspicious IPs</h2>
+            <p>{{ results.suspicious_ips|length if results else 0 }}</p>
+        </div>
+
+    </div>
+
+    <div class="upload-section">
+        <h2>Upload Security Log File</h2>
+
+        <form action="/upload" method="POST" enctype="multipart/form-data">
+
+              <input type="file" name="log_file" accept=".txt" required>
+
+              <button type="submit">Analyze Logs</button>
+
+        </form>
+
+       {% if message %}
+          <p>{{ message }}</p>
+       {% endif %}
+   </div>
+    {% if results %}
+
+    <div class="results-section">
+
+        <h2>Security Analysis Results</h2>
+        <a href="{{ url_for('download_report') }}" class="download-btn">
+           Download PDF Report
+         </a>
+
+        <div class="card">
+            <h2>Total Logs</h2>
+            <p>{{ results.total_logs }}</p>
+        </div>
+
+        <div class="card">
+            <h2>Failed Login Attempts</h2>
+            <p>{{ results.failed_logins }}</p>
+        </div>
+
+        <div class="card">
+            <h2>Suspicious IP Addresses</h2>
+            <p>{{ results.suspicious_ips|length }}</p>
+        </div>
+
+        <div class="card">
+
+            <h2>Threat Severity</h2>
+
+            {% if results.severity == "CRITICAL" %}
+
+                <h3 style="color: #ff4d6d;">CRITICAL</h3>
+
+            {% elif results.severity == "MEDIUM" %}
+
+                <h3 style="color: #ffb74d;">MEDIUM</h3>
+
+            {% else %}
+
+                <h3 style="color: #00e5a8;">LOW</h3>
+
+            {% endif %}
+
+        </div>
+             <h2>Security Threat Analytics</h2>
+
+             <div class="chart-container">
+
+                  <h3>Login Activity Analysis</h3>
+
+                  <canvas id="loginChart"></canvas>
+
+         </div>
+         <div class="chart-container">
+
+             <h3>Failed Login Attempts by IP</h3>
+
+             <canvas id="ipChart"></canvas>
+
+        </div>
+
+        <h3>Detected Suspicious IPs</h3>
+
+        {% for ip in results.suspicious_ips %}
+
+            <div class="threat-alert">
+                <strong>SUSPICIOUS ACTIVITY ALERT</strong>
+                <p>Suspicious IP Address: {{ ip }}</p>
+                <p>Failed login activity detected.</p>
+            </div>
+
+        {% else %}
+
+            <div class="success-alert">
+                No suspicious IP addresses found.
+            </div>
+
+        {% endfor %}
+
+        <h3>Brute-Force Attack Detection</h3>
+
+        {% for ip in results.brute_force_ips %}
+
+            <div class="threat-alert">
+                <strong>POTENTIAL BRUTE-FORCE ATTACK</strong>
+                <p>IP Address: {{ ip }}</p>
+                <p>Failed Attempts: {{ results.failed_attempts_by_ip[ip] }}</p>
+            </div>
+
+        {% else %}
+
+            <div class="success-alert">
+                No potential brute-force attacks detected.
+            </div>
+
+        {% endfor %}
+
+    </div>
+
+    {% endif %}
+{% if results %}
+
+<script>
+
+    const totalLogs = Number("{{ results.total_logs }}");
+    const failedLogins = Number("{{ results.failed_logins }}");
+    const otherLogs = totalLogs - failedLogins;
+    new Chart(document.getElementById('loginChart'), {
+
+        type: 'doughnut',
+
+        data: {
+            labels: ['Other Logs', 'Failed Logins'],
+
+            datasets: [{
+                data: [otherLogs, failedLogins],
+
+                backgroundColor: [
+                    '#00e5a8',
+                    '#ff4d6d'
+                ],
+
+                borderWidth: 0
+            }]
+        },
+
+        options: {
+            responsive: true,
+
+            plugins: {
+                legend: {
+                    labels: {
+                        color: '#ffffff'
+                    }
+                }
+            }
+        }
+
+    });
+    // Failed Login Attempts by IP Chart
+
+    const ipData = JSON.parse(
+        '{{ results.failed_attempts_by_ip | tojson }}'
+    );
+
+    new Chart(document.getElementById('ipChart'), {
+
+        type: 'bar',
+
+        data: {
+            labels: Object.keys(ipData),
+
+            datasets: [{
+                label: 'Failed Login Attempts',
+                data: Object.values(ipData),
+                backgroundColor: '#ff4d6d',
+                borderRadius: 6
+            }]
+        },
+
+        options: {
+            responsive: true,
+
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        color: '#ffffff',
+                        stepSize: 1
+                    }
+                },
+
+                x: {
+                    ticks: {
+                        color: '#ffffff'
+                    }
+                }
+            },
+
+            plugins: {
+                legend: {
+                    labels: {
+                        color: '#ffffff'
+                    }
+                }
+            }
+        }
+
+    });
+</script>
+
+{% endif %}
+</body>
+
+</html>
